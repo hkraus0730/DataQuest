@@ -1,0 +1,202 @@
+---
+title: "DataQuest Guided Project 1"
+output: html_document
+date: "2026-03-10"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+Investigating COVID-19 Virus Trends 
+
+This is a guided project as part of the Data Analyst in R Learning Path. The
+goal of this project is to use the skills gained in the course so far in a real
+world context. The purpose of this Guided Project is to build our skills and understanding of the data analysis workflow by evaluating the COVID-19 situation through this dataset.
+```{r}
+rm(list=ls())
+library(tidyverse)
+library(haven)
+library(readxl)
+library(ggplot2)
+library(dplyr)
+library(stringr)
+library(readr)
+options(scipen = 999) 
+options(digits = 10)
+getwd()
+setwd("C:/Users/hkrau/Desktop/Continuing Education/DataQuest")
+
+```
+Part 1: Understanding the Data
+Load File and Save Dataset
+```{r}
+covid_df <- read.csv("covid19.csv")
+```
+
+Dimensions of Dataset 
+```{r}
+dim(covid_df)
+```
+Names of Columns 
+```{r}
+vector_cols <- colnames(covid_df)
+
+vector_cols
+```
+The names of columns are characters 
+
+First Few Rows
+```{r}
+head(covid_df)
+```
+
+Summary of Data using glimpse
+```{r}
+glimpse(covid_df)
+```
+The glimpse function is helpful when exploring a new dataset because it allows you to understand the types of values in each column and give an idea of what type of analysis you can do with the given data. 
+
+Part 2: Isolating Relevant Rows
+Extracting Country-Level Data 
+```{r}
+covid_df_all_states <- covid_df %>%
+  filter(Province_State == "All States") %>%
+  select(-Province_State)
+```
+
+We can remove Province_State because the column will exclusively say "All States" so it does not provide any additional information 
+
+Part 3: Isolating Relevant Columns 
+Hence, we should manage those cases (columns with cumulative and daily information) separately because we cannot work with both together. Actually, our analysis would be biased if we made the mistake of comparing a column containing cumulative data and another one containing only one-day data. This is another example of a situation that we want to know from the beginning of the project in order to better analyze our dataset.
+
+Thereafter, we work mainly with daily data. So let's extract the columns related to the daily measures.
+
+```{r}
+covid_df_all_states_daily <- covid_df_all_states %>%
+  select(Date, Country_Region, active, hospitalizedCurr, daily_tested, daily_positive)
+
+```
+
+
+Part 4: Extracting the Top Ten Countries with Most Covid-19 Cases
+How can we get the overall number of COVID-19 tested, positive, active and hospitalized cases by country since we currently have daily data?
+How do we then extract the top ten?
+
+Summarize the covid_df_all_states_daily dataframe
+```{r}
+covid_df_all_states_daily_sum <- covid_df_all_states_daily %>%
+  group_by(Country_Region) %>%
+  summarise(tested = sum(daily_tested), 
+            positive = sum(daily_positive),
+            active = sum(active),
+            hospitalized = sum(hospitalizedCurr)) %>% 
+  arrange(desc(tested))
+
+covid_df_all_states_daily_sum
+```
+
+Extract the top ten rows
+```{r}
+covid_top_10 <- head(covid_df_all_states_daily_sum, 10)
+
+covid_top_10
+```
+
+Part 5: Identifying the Highest Positive Against Tested Cases
+Which countries have had the highest number of positive cases against the number of tests?
+
+Creating Relevant Vectors
+```{r}
+countries <- covid_top_10$Country_Region
+tested_cases <- covid_top_10$tested
+positive_cases <- covid_top_10$positive
+active_cases <- covid_top_10$active
+hospitalized_cases <- covid_top_10$hospitalized
+```
+
+Name Vectors
+```{r}
+names(positive_cases) <- countries
+names(tested_cases) <- countries
+names(active_cases) <- countries
+names(hospitalized_cases) <- countries
+```
+
+
+Identify the top three positive against tested cases.
+```{r}
+positive_cases/tested_cases
+```
+```{r}
+positve_tested_top_3 <- c("United Kingdom" = 0.11, "United States" = 0.10, "Turkey" = 0.08)
+```
+
+
+Part 6: Keeping Relevant Information
+Our goal is to find a way to keep all the information available for the top three countries that have had the highest number of positive cases against the number of tests carried out.
+
+Creating Vectors
+```{r}
+united_kingdom <- c(0.11, 1473672, 166909, 0, 0)
+united_states <- c(0.10, 17282363, 1877179, 0, 0)
+turkey <- c(0.08, 2031192, 163941, 2980960, 0)
+```
+
+Creating Matrix
+```{r}
+covid_mat <- rbind(united_kingdom,united_states,turkey)
+
+colnames(covid_mat) <- c("Ratio", "tested", "positive", "active", "hospitalized")
+
+covid_mat
+```
+
+Part 7: Putting all together
+
+Create a list to store all our work in the same variable.
+
+```{r}
+question <- "Which countries have had the highest number of positive cases against the number of tests?"
+
+answer <- c("Positive tested cases" = positve_tested_top_3)
+```
+
+Create a list that contains the data structures mentioned above.
+```{r}
+datasets <- list(
+  original = covid_df,
+  allstates = covid_df_all_states,
+  daily = covid_df_all_states_daily,
+  top_10 = covid_top_10
+)
+
+matrices <- list(covid_mat)
+vectors <- list(vector_cols, countries)
+
+data_structure_list <- list("dataframe" = datasets, "matrix" = matrices, "vector" = vectors)
+
+```
+
+Create a list that contains the following lists: question, answer, and data_structure_list.
+```{r}
+covid_analysis_list <- list(question, answer,data_structure_list)
+
+covid_analysis_list[[2]]
+```
+
+Conclusions: 
+
+This project allowed me to practice the skills that I learned in the so far in the DataQuest module. It was helpful to see how to combine different commands in different ways to discover original data. I also saw how  to manipulate data into different forms to do different operations, depending on the question asked. I learned how to filter data to discover what is most relevant for the specific project. I also learned that the same data can show different information. 
+
+
+
+
+
+
+
+
+
+
+
+
